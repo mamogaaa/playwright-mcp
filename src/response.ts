@@ -145,8 +145,13 @@ function renderTabSnapshot(tabSnapshot: TabSnapshot): string {
 
   if (tabSnapshot.consoleMessages.length) {
     lines.push(`### New console messages`);
-    for (const message of tabSnapshot.consoleMessages)
-      lines.push(`- ${trim(message.toString(), 100)}`);
+    // Limit console messages to prevent token exhaustion
+    const maxMessages = 20;
+    const messagesToShow = tabSnapshot.consoleMessages.slice(0, maxMessages);
+    for (const message of messagesToShow)
+      lines.push(`- ${trim(message.toString(), 200)}`);
+    if (tabSnapshot.consoleMessages.length > maxMessages)
+      lines.push(`... and ${tabSnapshot.consoleMessages.length - maxMessages} more messages`);
     lines.push('');
   }
 

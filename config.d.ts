@@ -116,4 +116,9 @@ export type Config = {
    * Whether to send image responses to the client. Can be "allow", "omit", or "auto". Defaults to "auto", which sends images if the client can display them.
    */
   imageResponses?: 'allow' | 'omit';
+
+  /**
+   * Maximum length of snapshot content to prevent token exhaustion. Defaults to 15000 characters.
+   */
+  maxSnapshotLength?: number;
 };

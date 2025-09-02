@@ -195,7 +195,40 @@ export class Tab extends EventEmitter<TabEventsInterface> {
   async captureSnapshot(): Promise<TabSnapshot> {
     let tabSnapshot: TabSnapshot | undefined;
     const modalStates = await this._raceAgainstModalStates(async () => {
-      const snapshot = await (this.page as PageEx)._snapshotForAI();
+      let snapshot = await (this.page as PageEx)._snapshotForAI();
+      
+      // Truncate snapshot to reduce token usage
+      const maxSnapshotLength = this.context.config.maxSnapshotLength || 15000;
+      if (snapshot.length > maxSnapshotLength) {
+        // Smart truncation: try to preserve interactive elements
+        const lines = snapshot.split('\n');
+        const priorityLines: string[] = [];
+        const otherLines: string[] = [];
+        
+        for (const line of lines) {
+          // Prioritize lines with interactive elements
+          if (line.includes('button') || line.includes('link') || 
+              line.includes('textbox') || line.includes('checkbox') ||
+              line.includes('combobox') || line.includes('radio')) {
+            priorityLines.push(line);
+          } else {
+            otherLines.push(line);
+          }
+        }
+        
+        // Build truncated snapshot keeping priority lines
+        let truncated = priorityLines.join('\n');
+        let currentLength = truncated.length;
+        
+        for (const line of otherLines) {
+          if (currentLength + line.length + 1 > maxSnapshotLength) break;
+          truncated += '\n' + line;
+          currentLength += line.length + 1;
+        }
+        
+        snapshot = truncated + '\n... [truncated for token limit]';
+      }
+      
       tabSnapshot = {
         url: this.page.url(),
         title: await this.page.title(),
